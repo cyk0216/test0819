@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本消費稅額與台灣營業稅額計算器</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-light">
+<div class="container py-5">
+    <h1 class="mb-4"><i class="fa-solid fa-calculator"></i> 稅額計算器</h1>
+    <form id="taxForm" class="row g-3">
+        <div class="col-md-4">
+            <label for="type" class="form-label">計算類型</label>
+            <select id="type" class="form-select" required>
+                <option value="jp">日本消費稅</option>
+                <option value="tw">台灣營業稅</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="category" class="form-label">商品類別</label>
+            <select id="category" class="form-select">
+                <option value="general">一般</option>
+                <option value="food">食品</option>
+                <option value="books">書籍</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="rate" class="form-label">稅率 (%)</label>
+            <input type="number" class="form-control" id="rate" min="0" max="100" step="0.01" required>
+        </div>
+        <div class="col-md-2">
+            <label for="amountType" class="form-label">金額類型</label>
+            <select id="amountType" class="form-select">
+                <option value="exclusive">未稅</option>
+                <option value="inclusive">含稅</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="amount" class="form-label">金額</label>
+            <input type="number" class="form-control" id="amount" min="0" required>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-calculator"></i> 計算</button>
+        </div>
+    </form>
+    <div id="result" class="mt-5" style="display:none;">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="fa-solid fa-receipt"></i> 計算結果
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered mb-0">
+                    <tbody>
+                        <tr>
+                            <th>稅金</th>
+                            <td id="tax"></td>
+                        </tr>
+                        <tr>
+                            <th>不含稅金額</th>
+                            <td id="taxExcluded"></td>
+                        </tr>
+                        <tr>
+                            <th>總金額</th>
+                            <td id="total"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+// 前端稅率預設
+const defaultRates = {
+    jp: { general: 10, food: 8, books: 10 },
+    tw: { general: 5, food: 0, books: 0 }
+};
+
+// 根據選擇自動帶入預設稅率
+function updateRate() {
+    const type = document.getElementById('type').value;
+    const category = document.getElementById('category').value;
+    document.getElementById('rate').value = defaultRates[type][category];
+}
+document.getElementById('type').addEventListener('change', updateRate);
+document.getElementById('category').addEventListener('change', updateRate);
+window.onload = updateRate;
+
+// 前端計算邏輯（與 calculatevalue.js 相同，並支援含稅金額反推）
+function calculateTax(price, rate, type) {
+    if (type === 'exclusive') { // 未稅
+        const tax = Math.round(price * (rate / 100));
+        return {
+            tax: tax,
+            taxExcluded: price,
+            total: price + tax
+        };
+    } else { // 含稅
+        const taxExcluded = Math.round(price / (1 + rate / 100));
+        const tax = price - taxExcluded;
+        return {
+            tax: tax,
+            taxExcluded: taxExcluded,
+            total: price
+        };
+    }
+}
+
+document.getElementById('taxForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const type = document.getElementById('type').value;
+    const rate = parseFloat(document.getElementById('rate').value);
+    const price = parseInt(document.getElementById('amount').value, 10);
+    const amountType = document.getElementById('amountType').value;
+    let result = calculateTax(price, rate, amountType);
+    document.getElementById('tax').textContent = result.tax + ' 元';
+    document.getElementById('taxExcluded').textContent = result.taxExcluded + ' 元';
+    document.getElementById('total').textContent = result.total + ' 元';
+    document.getElementById('result').style.display = '';
+});
+</script>
+</body>
+</html>
